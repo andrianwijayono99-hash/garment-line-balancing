@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator SMV & Line Balancing - Teknik Pembuatan Garmen</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Gaya khusus untuk mode cetak / simpan PDF */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+      .border {
+        border-color: #cbd5e1 !important;
+      }
+      .page-break-inside-avoid {
+        break-inside: avoid;
+      }
+      input, select {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        font-weight: 600;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Notifikasi Toast Non-Blocking (Pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Header Utama -->
+  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md border-b border-blue-800/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="p-2.5 bg-blue-600/20 border border-blue-400/30 rounded-xl shrink-0">
+          <!-- Ikon Mesin Jahit / Garment Engineering SVG -->
+          <svg class="w-8 h-8 text-blue-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 19V7a2 2 0 012-2h7a3 3 0 013 3v3a2 2 0 01-2 2h-3v6M10 13v2m0 0l-1.5 1.5M10 15l1.5 1.5M15 9h.01" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
+              GarmentLine Pro: Kalkulator SMV &amp; Line Balancing
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30 rounded-full">
+              v1.0.0
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-blue-200/90 mt-0.5">
+            Sistem Bantu Perhitungan Waktu Standar &amp; Keseimbangan Lintasan Produksi — Teknik Pembuatan Garmen / Industrial Engineering
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex flex-wrap items-center gap-2.5 no-print">
+        <button
+          type="button"
+          onclick="openHkiModal()"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-medium transition shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Tentang &amp; Panduan HKI
+        </button>
+        <button
+          type="button"
+          onclick="exportToCSV()"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-xs sm:text-sm font-medium transition"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Ekspor CSV
+        </button>
+        <button
+          type="button"
+          onclick="window.print()"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition shadow-sm"
+        >
+          <svg class="w-4 h-4 text-blue-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Cetak / PDF Laporan
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- Bagian 1 & 2: Kalkulator SMV Cepat & Parameter Target Produksi -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Bagian 1: Kalkulator SMV Cepat -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 no-print">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Modul 1 • Time Study</span>
+            <h2 class="text-lg font-bold text-slate-900">Kalkulator SMV (Standard Minute Value) Cepat</h2>
+          </div>
+          <span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">Konversi Detik → Menit Standar</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="calc-obs-time" class="block text-xs font-semibold text-slate-700 mb-1">
+              Waktu Observasi Rata-rata (detik)
+            </label>
+            <input
+              type="number"
+              id="calc-obs-time"
+              value="36"
+              min="0.1"
+              step="0.1"
+              oninput="calculateQuickSMV()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label for="calc-rating" class="block text-xs font-semibold text-slate-700 mb-1">
+              Performance Rating (%)
+            </label>
+            <input
+              type="number"
+              id="calc-rating"
+              value="100"
+              min="50"
+              max="150"
+              step="1"
+              oninput="calculateQuickSMV()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label for="calc-allowance" class="block text-xs font-semibold text-slate-700 mb-1">
+              Personal &amp; Fatigue Allowance (%)
+            </label>
+            <input
+              type="number"
+              id="calc-allowance"
+              value="15"
+              min="0"
+              max="50"
+              step="0.5"
+              oninput="calculateQuickSMV()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label for="calc-bundle" class="block text-xs font-semibold text-slate-700 mb-1">
+              Bundle Allowance (menit/pcs)
+            </label>
+            <input
+              type="number"
+              id="calc-bundle"
+              value="0.05"
+              min="0"
+              max="5"
+              step="0.01"
+              oninput="calculateQuickSMV()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+        </div>
+
+        <!-- Hasil Perhitungan SMV Cepat -->
+        <div class="mt-4 p-4 rounded-xl bg-blue-50/70 border border-blue-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-2 gap-4 sm:gap-6">
+            <div>
+              <p class="text-xs text-slate-600">Basic Minute</p>
+              <p id="res-basic-minute" class="text-lg font-bold text-slate-800">0.600 <span class="text-xs font-normal text-slate-500">menit</span></p>
+            </div>
+            <div>
+              <p class="text-xs text-blue-700 font-medium">Nilai SMV Akhir</p>
+              <p id="res-final-smv" class="text-xl font-bold text-blue-700">0.740 <span class="text-xs font-normal text-blue-600">menit</span></p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input
+              type="text"
+              id="calc-op-name"
+              placeholder="Nama operasi baru..."
+              class="rounded-xl border border-blue-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              type="button"
+              onclick="addCalculatedSMVToLine()"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap shadow-sm"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Tambahkan ke Operasi
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bagian 2: Konfigurasi Target & Parameter Line -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 page-break-inside-avoid">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Modul 2 • Perencanaan Line</span>
+            <h2 class="text-lg font-bold text-slate-900">Konfigurasi Target Produksi</h2>
+          </div>
+        </div>
+
+        <div class="space-y-3.5">
+          <div>
+            <label for="style-name" class="block text-xs font-semibold text-slate-700 mb-1">
+              Nama Style / Artikel Produk
+            </label>
+            <input
+              type="text"
+              id="style-name"
+              value="Kemeja Pria Lengan Pendek (Basic Woven)"
+              oninput="recalculateAll()"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="target-output" class="block text-xs font-semibold text-slate-700 mb-1">
+                Target Output (pcs/jam)
+              </label>
+              <input
+                type="number"
+                id="target-output"
+                value="100"
+                min="1"
+                step="1"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label for="working-hours" class="block text-xs font-semibold text-slate-700 mb-1">
+                Jam Kerja / Hari
+              </label>
+              <input
+                type="number"
+                id="working-hours"
+                value="8"
+                min="1"
+                max="24"
+                step="0.5"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label for="target-efficiency" class="block text-xs font-semibold text-slate-700 mb-1">
+                Target Efisiensi (%)
+              </label>
+              <input
+                type="number"
+                id="target-efficiency"
+                value="85"
+                min="10"
+                max="100"
+                step="1"
+                oninput="recalculateAll()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <!-- Ringkasan Takt Time -->
+          <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-medium text-slate-600">Takt Time (Pitch Time Target)</p>
+              <p class="text-[11px] text-slate-500">Batas waktu maksimal per operator untuk mencapai target</p>
+            </div>
+            <div class="text-right">
+              <span id="kpi-takt-time" class="text-lg font-bold text-slate-900">0.600</span>
+              <span class="text-xs text-slate-600">menit/pcs</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bagian 3: Dashboard KPI Cards Real-Time -->
+    <section aria-label="Ringkasan Metrik Line Balancing" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 page-break-inside-avoid">
+      <!-- KPI 1: Total SMV -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase">Total SMV Garment</span>
+          <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-total-smv" class="text-2xl font-bold text-slate-900 mt-2">0.00 <span class="text-xs font-normal text-slate-500">menit</span></p>
+        <p id="kpi-total-ops" class="text-xs text-slate-500 mt-1">0 operasi terdaftar</p>
+      </div>
+
+      <!-- KPI 2: Total Operator -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase">Operator Aktual vs Ideal</span>
+          <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </span>
+        </div>
+        <p class="text-2xl font-bold text-slate-900 mt-2">
+          <span id="kpi-actual-mp">0</span>
+          <span class="text-sm font-normal text-slate-400">/</span>
+          <span id="kpi-ideal-mp" class="text-lg font-semibold text-indigo-600">0</span>
+          <span class="text-xs font-normal text-slate-500">org</span>
+        </p>
+        <p id="kpi-mp-note" class="text-xs text-slate-500 mt-1">Teoretis (100% eff): 0 org</p>
+      </div>
+
+      <!-- KPI 3: Kapasitas Output -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase">Kapasitas Output Line</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-max-output" class="text-2xl font-bold text-slate-900 mt-2">0 <span class="text-xs font-normal text-slate-500">pcs/jam</span></p>
+        <p id="kpi-daily-output" class="text-xs text-slate-500 mt-1">Estimasi harian: 0 pcs/hari</p>
+      </div>
+
+      <!-- KPI 4: Titik Bottleneck -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase">Waktu Bottleneck</span>
+          <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </span>
+        </div>
+        <p id="kpi-bottleneck-time" class="text-2xl font-bold text-rose-600 mt-2">0.000 <span class="text-xs font-normal text-slate-500">mnt/op</span></p>
+        <p id="kpi-bottleneck-name" class="text-xs text-slate-600 font-medium truncate mt-1" title="-">-</p>
+      </div>
+
+      <!-- KPI 5: Line Efficiency & Balance Delay -->
+      <div id="kpi-eff-card" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase">Line Efficiency</span>
+          <span id="kpi-eff-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-700">
+            -
+          </span>
+        </div>
+        <p id="kpi-line-eff" class="text-2xl font-bold text-slate-900 mt-2">0.0%</p>
+        <p id="kpi-balance-delay" class="text-xs text-slate-500 mt-1">Balance Delay: 0.0%</p>
+      </div>
+    </section>
+
+    <!-- Bagian 4: Tabel Operasi Jahit Dinamis -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden page-break-inside-avoid">
+      <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Modul 3 • Breakdown Operasi</span>
+          <h2 class="text-lg font-bold text-slate-900">Daftar Operasi Jahit &amp; Alokasi Operator</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Ubah nilai SMV atau jumlah operator secara langsung pada tabel untuk melihat simulasi keseimbangan line.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button
+            type="button"
+            onclick="addNewOperationRow()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Tambah Baris
+          </button>
+          <button
+            type="button"
+            onclick="loadPresetOperations()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition"
+          >
+            Muat Contoh Kemeja
+          </button>
+          <button
+            type="button"
+            onclick="clearAllOperations()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium transition"
+          >
+            Kosongkan
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              <th class="py-3 px-4 w-24">Kode</th>
+              <th class="py-3 px-4 min-w-[200px]">Nama Operasi Jahit</th>
+              <th class="py-3 px-4 min-w-[150px]">Jenis Mesin</th>
+              <th class="py-3 px-4 w-28 text-right">SMV (menit)</th>
+              <th class="py-3 px-4 w-28 text-center">Operator Aktual</th>
+              <th class="py-3 px-4 w-32 text-right">Kebutuhan Teoretis</th>
+              <th class="py-3 px-4 w-36 text-right">Beban / Operator</th>
+              <th class="py-3 px-4 w-28 text-right">Output/Jam</th>
+              <th class="py-3 px-4 w-32 text-center">Status Beban</th>
+              <th class="py-3 px-4 w-16 text-center no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="operations-tbody" class="divide-y divide-slate-100 text-sm">
+            <!-- Baris operasi dirender via JavaScript -->
+          </tbody>
+          <tfoot id="operations-tfoot" class="bg-slate-50/90 border-t-2 border-slate-200 font-semibold text-slate-800 text-sm">
+            <!-- Ringkasan total dirender via JavaScript -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Bagian 5: Grafik Batang Interaktif & Rekomendasi Optimasi Otomatis -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 page-break-inside-avoid">
+
+      <!-- Grafik Batang -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3.5 mb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600">Modul 4 • Visualisasi Pitch Diagram</span>
+            <h2 class="text-lg font-bold text-slate-900">Grafik Beban Kerja per Operator vs Takt Time</h2>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500 inline-block"></span> Bottleneck</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-blue-600 inline-block"></span> Seimbang</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Underload</span>
+          </div>
+        </div>
+
+        <div class="relative w-full h-72 sm:h-80 flex-1">
+          <canvas id="lineBalancingChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Rekomendasi Optimasi Otomatis -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col">
+        <div class="border-b border-slate-100 pb-3.5 mb-4">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Modul 5 • Analisis IE Otomatis</span>
+          <h2 class="text-lg font-bold text-slate-900">Rekomendasi Penyeimbangan Line</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Saran perbaikan berbasis perbandingan beban kerja terhadap Takt Time target.</p>
+        </div>
+
+        <div id="recommendations-list" class="space-y-3 overflow-y-auto max-h-80 pr-1 text-sm">
+          <!-- Rekomendasi diisi otomatis oleh JavaScript -->
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10 py-5 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <p>
+        <strong class="text-slate-700">GarmentLine Pro v1.0.0</strong> — Aplikasi Perhitungan SMV &amp; Line Balancing Produksi Garmen.
+      </p>
+      <p>
+        Siap di-host statis di GitHub Pages (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">*.github.io</code>) • Dokumentasi Karya Program Komputer (HKI).
+      </p>
+    </div>
+  </footer>
+
+  <!-- Modal Tentang & Panduan Dokumentasi HKI -->
+  <div id="hki-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print" role="dialog" aria-modal="true" aria-labelledby="hki-modal-title">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+      <div class="sticky top-0 bg-slate-900 text-white px-6 py-4 flex items-center justify-between rounded-t-2xl">
+        <div>
+          <h3 id="hki-modal-title" class="text-lg font-bold">Tentang Aplikasi &amp; Uraian Ciptaan HKI</h3>
+          <p class="text-xs text-blue-200">Informasi Teknis untuk Lampiran Permohonan Hak Cipta Program Komputer (DJKI)</p>
+        </div>
+        <button type="button" onclick="closeHkiModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 text-sm text-slate-700 leading-relaxed">
+        <!-- Identitas Karya (Dapat Diedit User Sebelum Cetak/Screenshot) -->
+        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
+          <h4 class="font-bold text-blue-900 text-sm uppercase tracking-wide">1. Identitas Program Komputer</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Judul Ciptaan:</label>
+              <input type="text" value="GarmentLine Pro: Kalkulator SMV & Line Balancing" class="w-full rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Jenis Ciptaan:</label>
+              <input type="text" value="Program Komputer (Aplikasi Web Statis)" readonly class="w-full rounded-lg border border-blue-200 bg-slate-100 px-2.5 py-1.5 text-slate-700" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Nama Pencipta (Isi Sesuai KTP):</label>
+              <input type="text" placeholder="Masukkan Nama Lengkap & Gelar..." class="w-full rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Tahun Pembuatan &amp; Versi:</label>
+              <input type="text" value="2026 — Versi 1.0.0" class="w-full rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 font-medium text-slate-800" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-1.5">2. Deskripsi Singkat &amp; Kegunaan Aplikasi</h4>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Aplikasi ini merupakan perangkat lunak bantu bidang <strong>Teknik Pembuatan Garmen</strong> dan <strong>Industrial Engineering</strong> yang berfungsi untuk menghitung nilai <em>Standard Minute Value</em> (SMV) berdasarkan studi waktu kerja (<em>time study</em>), merencanakan alokasi operator pada lintasan jahit (<em>sewing line</em>), mendeteksi titik hambatan (<em>bottleneck</em>), serta mengevaluasi tingkat efisiensi keseimbangan lintasan (<em>Line Efficiency</em>) secara interaktif dan <em>real-time</em>.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-1.5">3. Formulasi Matematis yang Digunakan</h4>
+          <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-600">
+            <li><strong>Basic Minute:</strong> <code>(Waktu Observasi dalam detik / 60) × (Performance Rating / 100)</code></li>
+            <li><strong>SMV (menit):</strong> <code>Basic Minute × (1 + Allowance%) + Bundle Allowance</code></li>
+            <li><strong>Takt Time (menit/pcs):</strong> <code>60 / Target Output per Jam</code></li>
+            <li><strong>Kebutuhan Operator Teoretis:</strong> <code>(SMV Operasi × Target Output per Jam) / (60 × Target Efisiensi%)</code></li>
+            <li><strong>Beban Kerja per Operator:</strong> <code>SMV Operasi / Jumlah Operator Aktual</code></li>
+            <li><strong>Line Efficiency (%):</strong> <code>(Total SMV / (Total Operator Aktual × Waktu Bottleneck)) × 100%</code></li>
+            <li><strong>Balance Delay (%):</strong> <code>100% − Line Efficiency (%)</code></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-slate-900 mb-1.5">4. Panduan Singkat Penggunaan</h4>
+          <ol class="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-slate-600">
+            <li>Hitung SMV tiap elemen operasi pada <strong>Modul 1</strong> lalu klik <em>Tambahkan ke Operasi</em>, atau masukkan langsung pada tabel <strong>Modul 3</strong>.</li>
+            <li>Tentukan <em>Target Output per Jam</em> dan <em>Jam Kerja</em> pada <strong>Modul 2</strong>.</li>
+            <li>Sesuaikan jumlah operator aktual pada tiap operasi hingga titik <em>bottleneck</em> (batang merah pada grafik) berada di bawah garis <em>Takt Time</em>.</li>
+            <li>Klik <strong>Cetak / PDF Laporan</strong> atau <strong>Ekspor CSV</strong> untuk menyimpan hasil perhitungan.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 px-6 py-3.5 border-t border-slate-200 flex justify-end rounded-b-2xl">
+        <button type="button" onclick="closeHkiModal()" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+          Tutup Panduan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA PRESET & STATE APLIKASI
+    // =========================================================================
+    const PRESET_OPERATIONS = [
+      { id: 1, code: 'OP-01', name: 'Jahit & Pasang Kerah (Collar Attach)', machine: 'Lockstitch (SNLS)', smv: 1.15, operators: 2 },
+      { id: 2, code: 'OP-02', name: 'Gabung Bahu & Tindas (Shoulder Join)', machine: 'Overlock 4-Thread', smv: 0.55, operators: 1 },
+      { id: 3, code: 'OP-03', name: 'Pasang Lengan (Sleeve Attach)', machine: 'Overlock 4-Thread', smv: 0.95, operators: 2 },
+      { id: 4, code: 'OP-04', name: 'Jahit Sisi Badan & Lengan (Side Seam)', machine: 'Overlock 5-Thread', smv: 1.05, operators: 2 },
+      { id: 5, code: 'OP-05', name: 'Kelim Bawah Badan & Ujung Lengan (Hemming)', machine: 'Coverstitch / Lockstitch', smv: 0.65, operators: 1 },
+      { id: 6, code: 'OP-06', name: 'Lubang Kancing & Pasang Kancing', machine: 'Buttonhole & Button Sew', smv: 0.72, operators: 1 },
+      { id: 7, code: 'OP-07', name: 'Trimming Benang & Final Check QC', machine: 'Manual / Thread Trimmer', smv: 0.50, operators: 1 }
+    ];
+
+    const MACHINE_OPTIONS = [
+      'Lockstitch (SNLS)',
+      'Double Needle (DNLS)',
+      'Overlock 3-Thread',
+      'Overlock 4-Thread',
+      'Overlock 5-Thread',
+      'Coverstitch / Flatlock',
+      'Buttonhole & Button Sew',
+      'Bartack / Kansai',
+      'Manual / Ironing / QC'
+    ];
+
+    let operations = [];
+    let nextId = 100;
+    let balanceChart = null;
+    let currentCalculatedSMV = 0.74;
+
+    // =========================================================================
+    // UTILITAS NOTIFIKASI TOAST
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+      toast.className = `px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // MODUL 1: KALKULATOR SMV CEPAT
+    // =========================================================================
+    function calculateQuickSMV() {
+      const obsSec = Math.max(0, parseFloat(document.getElementById('calc-obs-time').value) || 0);
+      const rating = Math.max(0, parseFloat(document.getElementById('calc-rating').value) || 0);
+      const allowance = Math.max(0, parseFloat(document.getElementById('calc-allowance').value) || 0);
+      const bundle = Math.max(0, parseFloat(document.getElementById('calc-bundle').value) || 0);
+
+      const basicMinute = (obsSec / 60) * (rating / 100);
+      const finalSMV = basicMinute * (1 + allowance / 100) + bundle;
+      currentCalculatedSMV = Number(finalSMV.toFixed(3));
+
+      document.getElementById('res-basic-minute').innerHTML = `${basicMinute.toFixed(3)} <span class="text-xs font-normal text-slate-500">menit</span>`;
+      document.getElementById('res-final-smv').innerHTML = `${finalSMV.toFixed(3)} <span class="text-xs font-normal text-blue-600">menit</span>`;
+    }
+
+    function addCalculatedSMVToLine() {
+      const nameInput = document.getElementById('calc-op-name');
+      const opName = nameInput.value.trim() || `Operasi Baru #${operations.length + 1}`;
+      const newCode = `OP-${String(operations.length + 1).padStart(2, '0')}`;
+
+      operations.push({
+        id: nextId++,
+        code: newCode,
+        name: opName,
+        machine: 'Lockstitch (SNLS)',
+        smv: Number(currentCalculatedSMV.toFixed(2)),
+        operators: 1
+      });
+
+      nameInput.value = '';
+      recalculateAll();
+      showToast(`"${opName}" (SMV ${currentCalculatedSMV.toFixed(2)}) ditambahkan ke daftar.`, 'success');
+    }
+
+    // =========================================================================
+    // MODUL 3: MANAJEMEN TABEL OPERASI
+    // =========================================================================
+    function loadPresetOperations() {
+      operations = PRESET_OPERATIONS.map(item => ({ ...item }));
+      recalculateAll();
+      showToast('Data contoh produksi Kemeja Lengan Pendek dimuat.', 'info');
+    }
+
+    function clearAllOperations() {
+      operations = [];
+      recalculateAll();
+      showToast('Tabel operasi dikosongkan.', 'warning');
+    }
+
+    function addNewOperationRow() {
+      const newIndex = operations.length + 1;
+      operations.push({
+        id: nextId++,
+        code: `OP-${String(newIndex).padStart(2, '0')}`,
+        name: `Operasi Jahit ${newIndex}`,
+        machine: 'Lockstitch (SNLS)',
+        smv: 0.60,
+        operators: 1
+      });
+      recalculateAll();
+    }
+
+    function removeOperationRow(id) {
+      operations = operations.filter(op => op.id !== id);
+      recalculateAll();
+    }
+
+    function updateOperationField(id, field, value) {
+      const target = operations.find(op => op.id === id);
+      if (!target) return;
+
+      if (field === 'smv') {
+        target.smv = Math.max(0.01, parseFloat(value) || 0);
+      } else if (field === 'operators') {
+        target.operators = Math.max(1, parseInt(value, 10) || 1);
+      } else {
+        target[field] = value;
+      }
+      recalculateAll(false); // false = jangan rebuild DOM input yang sedang diketik
+    }
+
+    // =========================================================================
+    // MESIN PERHITUNGAN UTAMA & RENDER DASHBOARD
+    // =========================================================================
+    function recalculateAll(rebuildTable = true) {
+      const targetOutput = Math.max(1, parseFloat(document.getElementById('target-output').value) || 1);
+      const workingHours = Math.max(0.5, parseFloat(document.getElementById('working-hours').value) || 8);
+      const targetEfficiency = Math.min(100, Math.max(10, parseFloat(document.getElementById('target-efficiency').value) || 85));
+
+      const taktTime = 60 / targetOutput;
+      document.getElementById('kpi-takt-time').textContent = taktTime.toFixed(3);
+
+      // Hitung metrik per operasi
+      let totalSMV = 0;
+      let totalActualOperators = 0;
+      let totalTheoreticalExact = 0;
+      let bottleneckTime = 0;
+      let bottleneckOpName = '-';
+
+      const enrichedOps = operations.map(op => {
+        const safeOp = Math.max(1, op.operators);
+        const workloadPerOp = op.smv / safeOp; // menit per operator
+        const hourlyCap = workloadPerOp > 0 ? 60 / workloadPerOp : 0;
+        const theoreticalOp = (op.smv * targetOutput) / (60 * (targetEfficiency / 100));
+
+        totalSMV += op.smv;
+        totalActualOperators += safeOp;
+        totalTheoreticalExact += theoreticalOp;
+
+        if (workloadPerOp > bottleneckTime) {
+          bottleneckTime = workloadPerOp;
+          bottleneckOpName = `${op.code} (${op.name})`;
+        }
+
+        return {
+          ...op,
+          workloadPerOp,
+          hourlyCap,
+          theoreticalOp
+        };
+      });
+
+      // Tandai status tiap operasi
+      enrichedOps.forEach(op => {
+        op.isBottleneck = bottleneckTime > 0 && Math.abs(op.workloadPerOp - bottleneckTime) < 0.0001;
+        op.isOverTakt = op.workloadPerOp > taktTime + 0.001;
+        op.isUnderload = op.workloadPerOp < taktTime * 0.65;
+      });
+
+      // Hitung indikator global line
+      const maxHourlyOutput = bottleneckTime > 0 ? Math.floor(60 / bottleneckTime) : 0;
+      const dailyOutput = Math.floor(maxHourlyOutput * workingHours);
+      const theoretical100Pct = (totalSMV * targetOutput) / 60;
+      const recommendedOperators = Math.ceil(totalTheoreticalExact);
+
+      const lineEfficiency = (totalActualOperators > 0 && bottleneckTime > 0)
+        ? (totalSMV / (totalActualOperators * bottleneckTime)) * 100
+        : 0;
+      const balanceDelay = lineEfficiency > 0 ? Math.max(0, 100 - lineEfficiency) : 0;
+
+      // Update KPI Cards
+      document.getElementById('kpi-total-smv').innerHTML = `${totalSMV.toFixed(2)} <span class="text-xs font-normal text-slate-500">menit</span>`;
+      document.getElementById('kpi-total-ops').textContent = `${operations.length} operasi terdaftar`;
+
+      document.getElementById('kpi-actual-mp').textContent = totalActualOperators;
+      document.getElementById('kpi-ideal-mp').textContent = recommendedOperators;
+      document.getElementById('kpi-mp-note').textContent = `Teoretis 100% eff: ${theoretical100Pct.toFixed(1)} org`;
+
+      document.getElementById('kpi-max-output').innerHTML = `${maxHourlyOutput} <span class="text-xs font-normal text-slate-500">pcs/jam</span>`;
+      document.getElementById('kpi-daily-output').textContent = `Estimasi harian (${workingHours}j): ${dailyOutput.toLocaleString('id-ID')} pcs`;
+
+      document.getElementById('kpi-bottleneck-time').innerHTML = `${bottleneckTime.toFixed(3)} <span class="text-xs font-normal text-slate-500">mnt/op</span>`;
+      const bnNameEl = document.getElementById('kpi-bottleneck-name');
+      bnNameEl.textContent = bottleneckOpName;
+      bnNameEl.title = bottleneckOpName;
+
+      document.getElementById('kpi-line-eff').textContent = `${lineEfficiency.toFixed(1)}%`;
+      document.getElementById('kpi-balance-delay').textContent = `Balance Delay: ${balanceDelay.toFixed(1)}%`;
+
+      // Indikator Warna Line Efficiency
+      const effCard = document.getElementById('kpi-eff-card');
+      const effBadge = document.getElementById('kpi-eff-badge');
+      effCard.className = 'rounded-2xl border p-4 shadow-sm transition-colors ';
+      if (operations.length === 0) {
+        effCard.className += 'bg-white border-slate-200';
+        effBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600';
+        effBadge.textContent = 'Kosong';
+      } else if (lineEfficiency >= 85) {
+        effCard.className += 'bg-emerald-50/60 border-emerald-300';
+        effBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800';
+        effBadge.textContent = 'Sangat Baik';
+      } else if (lineEfficiency >= 70) {
+        effCard.className += 'bg-amber-50/60 border-amber-300';
+        effBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800';
+        effBadge.textContent = 'Cukup';
+      } else {
+        effCard.className += 'bg-rose-50/60 border-rose-300';
+        effBadge.className = 'px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-800';
+        effBadge.textContent = 'Perlu Perbaikan';
+      }
+
+      // Render Tabel (atau update sel terhitung jika sedang mengetik)
+      if (rebuildTable) {
+        renderOperationsTable(enrichedOps, totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput);
+      } else {
+        updateCalculatedCellsOnly(enrichedOps, totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput);
+      }
+
+      // Update Grafik & Rekomendasi
+      renderChart(enrichedOps, taktTime);
+      renderRecommendations(enrichedOps, taktTime, targetOutput, maxHourlyOutput, lineEfficiency);
+    }
+
+    function getStatusBadgeHTML(op) {
+      if (op.isBottleneck) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">Bottleneck</span>`;
+      }
+      if (op.isOverTakt) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-800">Melebihi Takt</span>`;
+      }
+      if (op.isUnderload) {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Beban Rendah</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Seimbang</span>`;
+    }
+
+    function renderOperationsTable(enrichedOps, totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput) {
+      const tbody = document.getElementById('operations-tbody');
+      const tfoot = document.getElementById('operations-tfoot');
+
+      if (enrichedOps.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="10" class="py-10 text-center text-slate-400 text-sm">
+              Belum ada data operasi. Klik <strong>"Tambah Baris"</strong> atau <strong>"Muat Contoh Kemeja"</strong> untuk memulai simulasi.
+            </td>
+          </tr>
+        `;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = enrichedOps.map(op => {
+        const machineSelectOptions = MACHINE_OPTIONS.map(m =>
+          `<option value="${m}" ${op.machine === m ? 'selected' : ''}>${m}</option>`
+        ).join('');
+
+        return `
+          <tr id="row-${op.id}" class="${op.isBottleneck ? 'bg-rose-50/40' : 'hover:bg-slate-50/80'} transition-colors">
+            <td class="py-2.5 px-4">
+              <input
+                type="text"
+                value="${op.code}"
+                onchange="updateOperationField(${op.id}, 'code', this.value)"
+                class="w-full rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </td>
+            <td class="py-2.5 px-4">
+              <input
+                type="text"
+                value="${op.name}"
+                onchange="updateOperationField(${op.id}, 'name', this.value)"
+                class="w-full rounded-lg border border-slate-200 px-2.5 py-1 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </td>
+            <td class="py-2.5 px-4">
+              <select
+                onchange="updateOperationField(${op.id}, 'machine', this.value)"
+                class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                ${machineSelectOptions}
+              </select>
+            </td>
+            <td class="py-2.5 px-4">
+              <input
+                type="number"
+                value="${op.smv}"
+                min="0.01"
+                step="0.01"
+                oninput="updateOperationField(${op.id}, 'smv', this.value)"
+                class="w-full text-right rounded-lg border border-slate-200 px-2.5 py-1 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </td>
+            <td class="py-2.5 px-4">
+              <input
+                type="number"
+                value="${op.operators}"
+                min="1"
+                step="1"
+                oninput="updateOperationField(${op.id}, 'operators', this.value)"
+                class="w-20 mx-auto block text-center rounded-lg border border-blue-200 bg-blue-50/40 px-2 py-1 text-xs sm:text-sm font-bold text-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </td>
+            <td id="cell-theo-${op.id}" class="py-2.5 px-4 text-right text-xs text-slate-600 font-medium">
+              ${op.theoreticalOp.toFixed(2)}
+            </td>
+            <td id="cell-work-${op.id}" class="py-2.5 px-4 text-right text-xs sm:text-sm font-bold ${op.isBottleneck ? 'text-rose-600' : 'text-slate-800'}">
+              ${op.workloadPerOp.toFixed(3)} <span class="text-[11px] font-normal text-slate-400">mnt</span>
+            </td>
+            <td id="cell-cap-${op.id}" class="py-2.5 px-4 text-right text-xs text-slate-700 font-medium">
+              ${Math.floor(op.hourlyCap)} <span class="text-[11px] text-slate-400">pcs</span>
+            </td>
+            <td id="cell-status-${op.id}" class="py-2.5 px-4 text-center">
+              ${getStatusBadgeHTML(op)}
+            </td>
+            <td class="py-2.5 px-4 text-center no-print">
+              <button
+                type="button"
+                onclick="removeOperationRow(${op.id})"
+                title="Hapus operasi"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderTableFooter(totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput);
+    }
+
+    function updateCalculatedCellsOnly(enrichedOps, totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput) {
+      enrichedOps.forEach(op => {
+        const row = document.getElementById(`row-${op.id}`);
+        if (row) {
+          row.className = `${op.isBottleneck ? 'bg-rose-50/40' : 'hover:bg-slate-50/80'} transition-colors`;
+        }
+        const theoCell = document.getElementById(`cell-theo-${op.id}`);
+        if (theoCell) theoCell.textContent = op.theoreticalOp.toFixed(2);
+
+        const workCell = document.getElementById(`cell-work-${op.id}`);
+        if (workCell) {
+          workCell.className = `py-2.5 px-4 text-right text-xs sm:text-sm font-bold ${op.isBottleneck ? 'text-rose-600' : 'text-slate-800'}`;
+          workCell.innerHTML = `${op.workloadPerOp.toFixed(3)} <span class="text-[11px] font-normal text-slate-400">mnt</span>`;
+        }
+
+        const capCell = document.getElementById(`cell-cap-${op.id}`);
+        if (capCell) {
+          capCell.innerHTML = `${Math.floor(op.hourlyCap)} <span class="text-[11px] text-slate-400">pcs</span>`;
+        }
+
+        const statusCell = document.getElementById(`cell-status-${op.id}`);
+        if (statusCell) {
+          statusCell.innerHTML = getStatusBadgeHTML(op);
+        }
+      });
+
+      renderTableFooter(totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput);
+    }
+
+    function renderTableFooter(totalSMV, totalActualOperators, totalTheoreticalExact, maxHourlyOutput) {
+      const tfoot = document.getElementById('operations-tfoot');
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3" class="py-3 px-4 text-right text-xs uppercase tracking-wider text-slate-600">Total Keseluruhan Line:</td>
+          <td class="py-3 px-4 text-right text-blue-700">${totalSMV.toFixed(2)} mnt</td>
+          <td class="py-3 px-4 text-center text-blue-700">${totalActualOperators} org</td>
+          <td class="py-3 px-4 text-right text-slate-600">${totalTheoreticalExact.toFixed(2)} org</td>
+          <td class="py-3 px-4 text-right text-xs text-slate-500">Kapasitas Line →</td>
+          <td class="py-3 px-4 text-right text-emerald-700">${maxHourlyOutput} pcs/j</td>
+          <td colspan="2" class="py-3 px-4"></td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // MODUL 4: GRAFIK PITCH DIAGRAM (CHART.JS)
+    // =========================================================================
+    function renderChart(enrichedOps, taktTime) {
+      const ctx = document.getElementById('lineBalancingChart').getContext('2d');
+
+      const labels = enrichedOps.map(op => op.code);
+      const workloadData = enrichedOps.map(op => Number(op.workloadPerOp.toFixed(3)));
+      const taktLineData = enrichedOps.map(() => Number(taktTime.toFixed(3)));
+
+      const barColors = enrichedOps.map(op => {
+        if (op.isBottleneck) return 'rgba(225, 29, 72, 0.85)'; // Rose-600
+        if (op.isUnderload) return 'rgba(251, 191, 36, 0.85)'; // Amber-400
+        return 'rgba(37, 99, 235, 0.85)'; // Blue-600
+      });
+
+      const borderColors = enrichedOps.map(op => {
+        if (op.isBottleneck) return 'rgb(190, 18, 60)';
+        if (op.isUnderload) return 'rgb(217, 119, 6)';
+        return 'rgb(29, 78, 216)';
+      });
+
+      if (balanceChart) {
+        balanceChart.data.labels = labels;
+        balanceChart.data.datasets[0].data = workloadData;
+        balanceChart.data.datasets[0].backgroundColor = barColors;
+        balanceChart.data.datasets[0].borderColor = borderColors;
+        balanceChart.data.datasets[1].data = taktLineData;
+        balanceChart.update();
+        return;
+      }
+
+      balanceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Beban Kerja / Operator (menit)',
+              data: workloadData,
+              backgroundColor: barColors,
+              borderColor: borderColors,
+              borderWidth: 1.5,
+              borderRadius: 6,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Takt Time Target (menit)',
+              data: taktLineData,
+              borderColor: 'rgb(15, 23, 42)',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                boxWidth: 12,
+                font: { family: 'Inter', size: 11 }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                afterLabel: function(context) {
+                  if (context.datasetIndex === 0) {
+                    const op = enrichedOps[context.dataIndex];
+                    if (!op) return '';
+                    return [
+                      `Operasi: ${op.name}`,
+                      `SMV: ${op.smv} mnt | Operator: ${op.operators} org`,
+                      `Kapasitas: ${Math.floor(op.hourlyCap)} pcs/jam`
+                    ];
+                  }
+                  return '';
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Menit per Unit (menit/pcs)',
+                font: { family: 'Inter', size: 11, weight: '600' }
+              },
+              grid: { color: 'rgba(226, 232, 240, 0.7)' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MODUL 5: REKOMENDASI OPTIMASI OTOMATIS
+    // =========================================================================
+    function renderRecommendations(enrichedOps, taktTime, targetOutput, maxHourlyOutput, lineEfficiency) {
+      const container = document.getElementById('recommendations-list');
+
+      if (enrichedOps.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 text-xs">Tambahkan data operasi jahit untuk mendapatkan analisis keseimbangan lintasan.</p>`;
+        return;
+      }
+
+      const items = [];
+
+      // 1. Cek pencapaian target output
+      if (maxHourlyOutput < targetOutput) {
+        const gap = targetOutput - maxHourlyOutput;
+        items.push(`
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900">
+            <p class="font-bold text-xs uppercase tracking-wide text-rose-700 mb-0.5">Target Output Belum Tercapai (-${gap} pcs/jam)</p>
+            <p class="text-xs leading-relaxed">
+              Kapasitas maksimal saat ini <strong>${maxHourlyOutput} pcs/jam</strong> (target: ${targetOutput} pcs/jam) karena waktu bottleneck (<strong>${(60 / Math.max(1, maxHourlyOutput)).toFixed(3)} mnt</strong>) melebihi Takt Time (<strong>${taktTime.toFixed(3)} mnt</strong>).
+            </p>
+          </div>
+        `);
+      } else {
+        items.push(`
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+            <p class="font-bold text-xs uppercase tracking-wide text-emerald-700 mb-0.5">Target Output Tercapai</p>
+            <p class="text-xs leading-relaxed">
+              Kapasitas line (<strong>${maxHourlyOutput} pcs/jam</strong>) sudah memenuhi target produksi sebesar <strong>${targetOutput} pcs/jam</strong>.
+            </p>
+          </div>
+        `);
+      }
+
+      // 2. Analisis operasi bottleneck / over-takt
+      const overTaktOps = enrichedOps.filter(op => op.isOverTakt);
+      overTaktOps.forEach(op => {
+        const neededOp = Math.ceil(op.smv / taktTime);
+        items.push(`
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-950">
+            <p class="font-bold text-xs text-orange-800">${op.code}: ${op.name}</p>
+            <p class="text-xs mt-0.5 leading-relaxed">
+              Beban kerja <strong>${op.workloadPerOp.toFixed(3)} mnt/op</strong> melebihi batas Takt Time. Disarankan menambah alokasi menjadi <strong>${neededOp} operator</strong> atau memecah elemen kerjanya.
+            </p>
+          </div>
+        `);
+      });
+
+      // 3. Analisis operasi underload (potensi penggabungan)
+      const underloadOps = enrichedOps.filter(op => op.isUnderload);
+      if (underloadOps.length >= 2) {
+        const names = underloadOps.map(o => o.code).join(', ');
+        items.push(`
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+            <p class="font-bold text-xs text-amber-800">Peluang Penggabungan Operasi (${names})</p>
+            <p class="text-xs mt-0.5 leading-relaxed">
+              Operasi tersebut memiliki beban kerja di bawah 65% dari Takt Time sehingga berpotensi menimbulkan waktu tunggu (<em>idle time</em>). Pertimbangkan menggabungkan dua operasi berdekatan yang menggunakan jenis mesin sama.
+            </p>
+          </div>
+        `);
+      } else if (underloadOps.length === 1) {
+        const u = underloadOps[0];
+        items.push(`
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+            <p class="font-bold text-xs text-amber-800">Beban Rendah pada ${u.code}</p>
+            <p class="text-xs mt-0.5 leading-relaxed">
+              Beban kerja <strong>${u.workloadPerOp.toFixed(3)} mnt</strong> tergolong ringan. Operator pada pos ini dapat membantu pekerjaan persiapan/trimming ringan di pos sekitarnya.
+            </p>
+          </div>
+        `);
+      }
+
+      // 4. Evaluasi efisiensi keseluruhan
+      if (lineEfficiency >= 85 && maxHourlyOutput >= targetOutput) {
+        items.push(`
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900">
+            <p class="font-bold text-xs text-blue-800">Keseimbangan Lintasan Optimal (${lineEfficiency.toFixed(1)}%)</p>
+            <p class="text-xs mt-0.5 leading-relaxed">
+              Distribusi beban kerja antarstasiun sudah merata dengan <em>Balance Delay</em> rendah. Konfigurasi ini siap diterapkan di lantai produksi.
+            </p>
+          </div>
+        `);
+      }
+
+      container.innerHTML = items.join('');
+    }
+
+    // =========================================================================
+    // EKSPOR CSV & KONTROL MODAL HKI
+    // =========================================================================
+    function exportToCSV() {
+      if (operations.length === 0) {
+        showToast('Tidak ada data operasi untuk diekspor.', 'warning');
+        return;
+      }
+
+      const styleName = document.getElementById('style-name').value || 'Style_Garment';
+      const targetOutput = parseFloat(document.getElementById('target-output').value) || 100;
+      const taktTime = 60 / targetOutput;
+
+      const headers = [
+        'Kode Operasi',
+        'Nama Operasi',
+        'Jenis Mesin',
+        'SMV (menit)',
+        'Operator Aktual',
+        'Beban Kerja per Operator (menit)',
+        'Takt Time Target (menit)',
+        'Kapasitas Output (pcs/jam)'
+      ];
+
+      const rows = operations.map(op => {
+        const workload = op.smv / Math.max(1, op.operators);
+        const cap = Math.floor(60 / workload);
+        return [
+          `"${op.code}"`,
+          `"${op.name.replace(/"/g, '""')}"`,
+          `"${op.machine}"`,
+          op.smv.toFixed(2),
+          op.operators,
+          workload.toFixed(3),
+          taktTime.toFixed(3),
+          cap
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const safeFileName = styleName.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `line_balancing_${safeFileName}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('File CSV hasil perhitungan berhasil diunduh.', 'success');
+    }
+
+    function openHkiModal() {
+      const modal = document.getElementById('hki-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHkiModal() {
+      const modal = document.getElementById('hki-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Tutup modal jika klik area luar
+    document.getElementById('hki-modal').addEventListener('click', function(e) {
+      if (e.target === this) closeHkiModal();
+    });
+
+    // =========================================================================
+    // INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      calculateQuickSMV();
+      loadPresetOperations();
+    });
+  </script>
+</body>
+</html>
